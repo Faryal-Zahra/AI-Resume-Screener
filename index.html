@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Resume Screener</title>
+  <link rel="stylesheet" href="src/styles.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Header -->
+    <header class="header">
+      <div class="header-inner">
+        <div class="logo">
+          <span class="logo-icon">⚡</span>
+          <span class="logo-text">RecruitIQ</span>
+        </div>
+        <nav class="nav-pills">
+          <button class="nav-pill active" data-tab="screener">Screener</button>
+          <button class="nav-pill" data-tab="results">Results</button>
+          <button class="nav-pill" data-tab="history">History</button>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Tab: Screener -->
+    <main class="tab-content active" id="tab-screener">
+      <section class="hero">
+        <h1 class="hero-title">Screen resumes<br><em>intelligently</em></h1>
+        <p class="hero-sub">Paste a job description, upload resumes, and let AI rank your candidates in seconds.</p>
+      </section>
+
+      <div class="workspace">
+        <!-- Job Description Panel -->
+        <div class="panel panel-jd">
+          <div class="panel-header">
+            <span class="panel-label">Job Description</span>
+            <button class="btn-ghost" id="btn-load-sample-jd">Load sample</button>
+          </div>
+          <textarea
+            id="job-description"
+            class="textarea-jd"
+            placeholder="Paste the full job description here — required skills, responsibilities, nice-to-haves…"
+          ></textarea>
+          <div class="jd-meta">
+            <input id="job-title" class="input-inline" placeholder="Job title (optional)" />
+            <input id="company-name" class="input-inline" placeholder="Company (optional)" />
+          </div>
+        </div>
+
+        <!-- Resumes Panel -->
+        <div class="panel panel-resumes">
+          <div class="panel-header">
+            <span class="panel-label">Candidate Resumes</span>
+            <button class="btn-ghost" id="btn-load-sample-resumes">Load samples</button>
+          </div>
+
+          <div class="drop-zone" id="drop-zone">
+            <div class="drop-icon">📄</div>
+            <p class="drop-text">Drop .txt resume files here</p>
+            <p class="drop-sub">or</p>
+            <label class="btn-outline">
+              Browse files
+              <input type="file" id="file-input" accept=".txt" multiple hidden />
+            </label>
+          </div>
+
+          <div class="resume-list" id="resume-list"></div>
+
+          <button class="btn-add-manual" id="btn-add-manual">+ Add resume manually</button>
+        </div>
+      </div>
+
+      <!-- Screening Config -->
+      <div class="config-bar">
+        <div class="config-group">
+          <label class="config-label">Screening depth</label>
+          <select id="screening-depth" class="select-input">
+            <option value="quick">Quick (key skills only)</option>
+            <option value="standard" selected>Standard (skills + experience)</option>
+            <option value="deep">Deep (full profile analysis)</option>
+          </select>
+        </div>
+        <div class="config-group">
+          <label class="config-label">Top candidates to highlight</label>
+          <input type="number" id="top-n" class="input-sm" value="3" min="1" max="20" />
+        </div>
+        <div class="config-group">
+          <label class="config-label">Scoring weights</label>
+          <button class="btn-ghost" id="btn-weights">Configure →</button>
+        </div>
+        <button class="btn-screen" id="btn-screen">
+          <span id="screen-btn-text">Screen Candidates</span>
+          <span id="screen-spinner" class="spinner hidden"></span>
+        </button>
+      </div>
+
+      <!-- Weights Modal -->
+      <div class="modal-overlay hidden" id="weights-modal">
+        <div class="modal">
+          <div class="modal-header">
+            <h3>Scoring Weights</h3>
+            <button class="btn-close" id="btn-close-weights">✕</button>
+          </div>
+          <div class="weight-rows">
+            <div class="weight-row">
+              <label>Technical Skills Match</label>
+              <input type="range" min="0" max="100" value="40" id="w-skills" />
+              <span class="weight-val" id="wv-skills">40%</span>
+            </div>
+            <div class="weight-row">
+              <label>Years of Experience</label>
+              <input type="range" min="0" max="100" value="25" id="w-exp" />
+              <span class="weight-val" id="wv-exp">25%</span>
+            </div>
+            <div class="weight-row">
+              <label>Education</label>
+              <input type="range" min="0" max="100" value="15" id="w-edu" />
+              <span class="weight-val" id="wv-edu">15%</span>
+            </div>
+            <div class="weight-row">
+              <label>Culture / Soft Skills</label>
+              <input type="range" min="0" max="100" value="20" id="w-soft" />
+              <span class="weight-val" id="wv-soft">20%</span>
+            </div>
+          </div>
+          <button class="btn-screen" id="btn-save-weights">Save Weights</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- Tab: Results -->
+    <main class="tab-content hidden" id="tab-results">
+      <div class="results-header">
+        <div>
+          <h2 class="results-title" id="results-title">Screening Results</h2>
+          <p class="results-sub" id="results-sub">Run a screening to see ranked candidates</p>
+        </div>
+        <div class="results-actions">
+          <button class="btn-outline" id="btn-export-csv">Export CSV</button>
+          <button class="btn-outline" id="btn-export-json">Export JSON</button>
+        </div>
+      </div>
+
+      <div id="results-empty" class="empty-state">
+        <div class="empty-icon">🎯</div>
+        <p>No results yet. Screen some candidates first.</p>
+        <button class="btn-outline" id="btn-go-screen">Go to Screener</button>
+      </div>
+
+      <div id="results-container" class="hidden">
+        <!-- Podium (top 3) -->
+        <div class="podium" id="podium"></div>
+
+        <!-- Full Rankings Table -->
+        <div class="rankings-table-wrap">
+          <table class="rankings-table" id="rankings-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Candidate</th>
+                <th>Overall Score</th>
+                <th>Skills</th>
+                <th>Experience</th>
+                <th>Education</th>
+                <th>Soft Skills</th>
+                <th>Recommendation</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="rankings-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Detail Drawer -->
+      <div class="drawer-overlay hidden" id="drawer-overlay"></div>
+      <div class="drawer hidden" id="candidate-drawer">
+        <div class="drawer-header">
+          <h3 id="drawer-name">Candidate Detail</h3>
+          <button class="btn-close" id="btn-close-drawer">✕</button>
+        </div>
+        <div class="drawer-body" id="drawer-body"></div>
+      </div>
+    </main>
+
+    <!-- Tab: History -->
+    <main class="tab-content hidden" id="tab-history">
+      <h2 class="results-title">Screening History</h2>
+      <div id="history-empty" class="empty-state">
+        <div class="empty-icon">🗂️</div>
+        <p>No past screenings saved yet.</p>
+      </div>
+      <div id="history-list" class="history-list"></div>
+    </main>
+  </div>
+
+  <script src="src/data.js"></script>
+  <script src="src/api.js"></script>
+  <script src="src/ui.js"></script>
+  <script src="src/app.js"></script>
+</body>
+</html>
